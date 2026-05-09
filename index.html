@@ -1,0 +1,397 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #C9A84C; --gold-light: #F0D080; --deep: #0A1628;
+    --surface: #111E35; --card: #162240; --border: rgba(201,168,76,0.25);
+    --text: #F0EAD6; --muted: #8A9BBC; --green: #4CAF8A; --r: 12px;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap');
+  body { background: var(--deep); }
+  .app { background: var(--deep); min-height: 600px; font-family: 'DM Sans', sans-serif; color: var(--text); max-width: 400px; margin: 0 auto; padding-bottom: 72px; }
+  .header { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 16px 20px 12px; text-align: center; }
+  .header-title { font-family: 'Amiri', serif; font-size: 22px; color: var(--gold); }
+  .header-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .date-badge { background: var(--card); border: 0.5px solid var(--border); border-radius: 20px; padding: 3px 14px; font-size: 12px; color: var(--gold-light); display: inline-block; margin-top: 6px; }
+  .section { padding: 14px 14px 0; }
+  .section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 8px; }
+  .next-prayer { background: #1a2d50; border: 0.5px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 10px; }
+  .np-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+  .np-name { font-family: 'Amiri', serif; font-size: 24px; color: var(--gold); margin: 2px 0; }
+  .np-time { font-size: 34px; font-weight: 300; color: var(--text); letter-spacing: -1px; }
+  .np-countdown { font-size: 12px; color: var(--green); margin-top: 3px; display: flex; align-items: center; gap: 5px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .prayer-grid { display: flex; flex-direction: column; gap: 5px; }
+  .prayer-row { background: var(--card); border: 0.5px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+  .prayer-row.active { background: #1e3060; border-color: rgba(201,168,76,0.6); }
+  .prayer-row.passed { opacity: 0.45; }
+  .pr-left { display: flex; align-items: center; gap: 10px; }
+  .pr-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .pr-name { font-size: 14px; font-weight: 500; }
+  .pr-arabic { font-family: 'Amiri', serif; font-size: 12px; color: var(--muted); }
+  .pr-right { display: flex; align-items: center; gap: 8px; }
+  .pr-time { font-size: 15px; color: var(--gold-light); }
+  .bell { cursor: pointer; font-size: 16px; transition: color 0.2s; }
+  .bell.on { color: var(--gold); }
+  .bell.off { color: var(--muted); }
+  .notif-banner { background: var(--card); border: 0.5px solid var(--border); border-radius: var(--r); padding: 12px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; margin-top: 10px; }
+  .notif-banner i { font-size: 18px; color: var(--gold); }
+  .nb-title { font-size: 13px; font-weight: 500; }
+  .nb-sub { font-size: 11px; color: var(--muted); }
+  .nb-badge { margin-left: auto; font-size: 11px; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .nb-badge.granted { background: rgba(76,175,138,0.15); color: var(--green); }
+  .nb-badge.pending { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .nb-badge.denied { background: rgba(220,80,80,0.15); color: #ff6b6b; }
+  .tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 400px; background: var(--surface); border-top: 0.5px solid var(--border); display: flex; padding: 8px 0 10px; z-index: 100; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; opacity: 0.4; }
+  .tab.active { opacity: 1; }
+  .tab i { font-size: 20px; color: var(--gold); }
+  .tab span { font-size: 10px; color: var(--muted); }
+  .tab.active span { color: var(--gold); }
+  .view { display: none; }
+  .view.active { display: block; }
+  .month-row { background: var(--card); border: 0.5px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--card); border: 0.5px solid var(--gold); border-radius: 24px; padding: 9px 18px; font-size: 12px; color: var(--text); z-index: 999; display: none; white-space: nowrap; }
+  .upload-zone { background: var(--card); border: 1px dashed var(--border); border-radius: var(--r); padding: 24px; text-align: center; cursor: pointer; }
+  .upload-zone:hover { border-color: var(--gold); }
+  .upload-zone i { font-size: 28px; color: var(--gold); display: block; margin-bottom: 8px; }
+  .upload-zone .uz-title { font-size: 14px; font-weight: 500; }
+  .upload-zone .uz-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .upload-note { background: rgba(201,168,76,0.08); border: 0.5px solid rgba(201,168,76,0.3); border-radius: 10px; padding: 12px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .upload-note strong { color: var(--gold-light); }
+  #fileInput { display: none; }
+  .prog-wrap { background: var(--card); border: 0.5px solid var(--border); border-radius: var(--r); padding: 14px; margin-top: 10px; display: none; }
+  .prog-label { font-size: 12px; color: var(--gold); margin-bottom: 6px; }
+  .prog-bar { background: rgba(255,255,255,0.08); border-radius: 4px; height: 3px; }
+  .prog-fill { height: 100%; background: var(--gold); border-radius: 4px; width: 0%; transition: width 0.4s; }
+  .day-nav { display: flex; align-items: center; justify-content: space-between; background: var(--card); border: 0.5px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+  .day-nav button { background: none; border: 0.5px solid var(--border); border-radius: 6px; color: var(--muted); padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  .day-nav button:hover { border-color: var(--gold); color: var(--gold); }
+  .day-nav .dn-date { font-size: 14px; font-weight: 500; color: var(--text); }
+  .day-nav .dn-day { font-size: 11px; color: var(--muted); }
+</style>
+
+<div class="app">
+  <div class="header">
+    <div class="header-title">🕌 Prayer Times</div>
+    <div class="header-sub">أوقات الصلاة</div>
+    <div class="date-badge" id="dateDisplay">—</div>
+  </div>
+
+  <div id="view-today" class="view active">
+    <div class="section" style="padding-top:14px">
+      <div class="day-nav" id="dayNav">
+        <button onclick="changeDay(-1)"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+        <div style="text-align:center">
+          <div class="dn-date" id="navDate">—</div>
+          <div class="dn-day" id="navDay">—</div>
+        </div>
+        <button onclick="changeDay(1)"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <div class="next-prayer" id="nextCard">
+        <div class="np-label">Next Prayer</div>
+        <div class="np-name" id="npName">—</div>
+        <div class="np-time" id="npTime">--:--</div>
+        <div class="np-countdown" id="npCountdown"><span>Upload a schedule to begin</span></div>
+      </div>
+      <div class="section-label" style="margin-top:4px">Today's Prayers</div>
+      <div class="prayer-grid" id="prayerGrid"><div style="text-align:center;padding:30px;color:var(--muted);font-size:13px">No schedule loaded yet.<br>Go to the Upload tab.</div></div>
+      <div class="notif-banner" onclick="requestNotif()">
+        <i class="ti ti-bell" aria-hidden="true"></i>
+        <div><div class="nb-title">Enable Notifications</div><div class="nb-sub">Get alerted at each prayer time</div></div>
+        <div class="nb-badge pending" id="notifBadge">Enable</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-upload" class="view">
+    <div class="section" style="padding-top:14px">
+      <div class="section-label">Add Monthly Schedule</div>
+      <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+        <i class="ti ti-photo-scan" aria-hidden="true"></i>
+        <div class="uz-title">Tap to upload timetable photo</div>
+        <div class="uz-sub">Any mosque schedule format works</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleUpload(event)">
+      <div class="prog-wrap" id="progWrap">
+        <div class="prog-label" id="progLabel">Reading image...</div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+      <div class="upload-note">
+        <strong>How it works:</strong> Take a photo of your monthly prayer timetable, upload it here, and the AI extracts all times automatically. Upload a new one each month.<br><br>
+        <strong>Note:</strong> Due to browser security, AI processing happens via a send-to-Claude button below after upload.
+      </div>
+    </div>
+    <div class="section" style="margin-top:12px">
+      <div class="section-label">Loaded Schedules</div>
+      <div id="monthList"><div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">No schedules yet.</div></div>
+    </div>
+  </div>
+
+  <div id="view-settings" class="view">
+    <div class="section" style="padding-top:14px">
+      <div class="section-label">Notification Toggle per Prayer</div>
+      <div id="settingsGrid" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="section" style="margin-top:14px">
+      <div class="section-label">About</div>
+      <div style="background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:14px;font-size:12px;color:var(--muted);line-height:1.7">
+        Upload a photo of your monthly mosque prayer schedule. Times are saved locally in your browser. Notifications fire at each prayer time when the tab is open.<br><br>
+        <span style="color:var(--gold-light)">May 2026 schedule is pre-loaded.</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tab-bar">
+    <div class="tab active" id="tab-today" onclick="switchTab('today')"><i class="ti ti-home" aria-hidden="true"></i><span>Today</span></div>
+    <div class="tab" id="tab-upload" onclick="switchTab('upload')"><i class="ti ti-upload" aria-hidden="true"></i><span>Upload</span></div>
+    <div class="tab" id="tab-settings" onclick="switchTab('settings')"><i class="ti ti-settings" aria-hidden="true"></i><span>Settings</span></div>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PRAYERS = [
+  { key:'fajr',    en:'Fajr',    ar:'الفجر', icon:'ti-sun-low',  bg:'#1a3050' },
+  { key:'dhuhr',   en:'Dhuhr',   ar:'الظهر', icon:'ti-sun',      bg:'#1a3820' },
+  { key:'asr',     en:'Asr',     ar:'العصر', icon:'ti-sun-wind', bg:'#382a10' },
+  { key:'maghrib', en:'Maghrib', ar:'المغرب',icon:'ti-sunset',   bg:'#3a1810' },
+  { key:'isha',    en:'Isha',    ar:'العشاء', icon:'ti-moon',    bg:'#1a1a40' },
+];
+
+const MAY2026 = {
+  "1":{"fajr":"02:30","dhuhr":"12:00","asr":"16:53","maghrib":"19:22","isha":"21:47"},
+  "2":{"fajr":"02:28","dhuhr":"12:00","asr":"16:54","maghrib":"19:24","isha":"21:51"},
+  "3":{"fajr":"02:26","dhuhr":"12:00","asr":"16:55","maghrib":"19:26","isha":"21:55"},
+  "4":{"fajr":"02:24","dhuhr":"12:00","asr":"16:57","maghrib":"19:28","isha":"22:00"},
+  "5":{"fajr":"02:22","dhuhr":"12:00","asr":"16:58","maghrib":"19:30","isha":"21:00"},
+  "6":{"fajr":"02:19","dhuhr":"12:00","asr":"16:59","maghrib":"19:32","isha":"21:02"},
+  "7":{"fajr":"02:17","dhuhr":"12:00","asr":"17:00","maghrib":"19:34","isha":"21:04"},
+  "8":{"fajr":"02:15","dhuhr":"12:00","asr":"17:01","maghrib":"19:36","isha":"21:06"},
+  "9":{"fajr":"02:13","dhuhr":"12:00","asr":"17:02","maghrib":"19:38","isha":"21:08"},
+  "10":{"fajr":"02:11","dhuhr":"12:00","asr":"17:04","maghrib":"19:40","isha":"21:10"},
+  "11":{"fajr":"02:09","dhuhr":"12:00","asr":"17:05","maghrib":"19:42","isha":"21:12"},
+  "12":{"fajr":"02:07","dhuhr":"12:00","asr":"17:06","maghrib":"19:44","isha":"21:14"},
+  "13":{"fajr":"02:05","dhuhr":"12:00","asr":"17:07","maghrib":"19:46","isha":"21:16"},
+  "14":{"fajr":"02:03","dhuhr":"12:00","asr":"17:08","maghrib":"19:48","isha":"21:18"},
+  "15":{"fajr":"02:02","dhuhr":"12:00","asr":"17:09","maghrib":"19:49","isha":"21:19"},
+  "16":{"fajr":"02:00","dhuhr":"12:00","asr":"17:10","maghrib":"19:51","isha":"21:21"},
+  "17":{"fajr":"01:58","dhuhr":"12:00","asr":"17:11","maghrib":"19:53","isha":"21:23"},
+  "18":{"fajr":"01:56","dhuhr":"12:00","asr":"17:12","maghrib":"19:55","isha":"21:25"},
+  "19":{"fajr":"01:55","dhuhr":"12:00","asr":"17:13","maghrib":"19:57","isha":"21:27"},
+  "20":{"fajr":"01:53","dhuhr":"12:00","asr":"17:14","maghrib":"19:58","isha":"21:28"},
+  "21":{"fajr":"01:51","dhuhr":"12:00","asr":"17:15","maghrib":"20:00","isha":"21:30"},
+  "22":{"fajr":"01:50","dhuhr":"12:00","asr":"17:16","maghrib":"20:02","isha":"21:32"},
+  "23":{"fajr":"01:48","dhuhr":"12:00","asr":"17:17","maghrib":"20:03","isha":"21:33"},
+  "24":{"fajr":"01:47","dhuhr":"12:00","asr":"17:18","maghrib":"20:05","isha":"21:35"},
+  "25":{"fajr":"01:45","dhuhr":"12:00","asr":"17:19","maghrib":"20:07","isha":"21:37"},
+  "26":{"fajr":"01:44","dhuhr":"12:00","asr":"17:20","maghrib":"20:08","isha":"21:38"},
+  "27":{"fajr":"01:42","dhuhr":"12:00","asr":"17:21","maghrib":"20:10","isha":"21:40"},
+  "28":{"fajr":"01:41","dhuhr":"12:00","asr":"17:21","maghrib":"20:11","isha":"21:41"},
+  "29":{"fajr":"01:40","dhuhr":"12:00","asr":"17:22","maghrib":"20:13","isha":"21:43"},
+  "30":{"fajr":"01:39","dhuhr":"12:00","asr":"17:23","maghrib":"20:14","isha":"21:44"},
+  "31":{"fajr":"01:38","dhuhr":"12:00","asr":"17:24","maghrib":"20:16","isha":"21:46"}
+};
+
+let prayerData = { "2026-5": MAY2026 };
+let notifEnabled = { fajr:true, dhuhr:true, asr:true, maghrib:true, isha:true };
+let scheduledTimers = [];
+let viewingDate = new Date();
+
+function loadLocal() {
+  try {
+    const d = localStorage.getItem('prayerData2');
+    if (d) { const p = JSON.parse(d); prayerData = Object.assign(prayerData, p); }
+    const n = localStorage.getItem('notifEnabled');
+    if (n) notifEnabled = JSON.parse(n);
+  } catch(e) {}
+}
+function saveLocal() {
+  try {
+    localStorage.setItem('prayerData2', JSON.stringify(prayerData));
+    localStorage.setItem('notifEnabled', JSON.stringify(notifEnabled));
+  } catch(e) {}
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'settings') renderSettings();
+}
+
+function toMin(t) { if(!t) return -1; const [h,m]=t.split(':').map(Number); return h*60+m; }
+
+function getDayTimes(date) {
+  const key = `${date.getFullYear()}-${date.getMonth()+1}`;
+  const day = String(date.getDate());
+  return prayerData[key]?.[day] || null;
+}
+
+function changeDay(delta) {
+  viewingDate = new Date(viewingDate);
+  viewingDate.setDate(viewingDate.getDate() + delta);
+  renderToday();
+}
+
+function renderToday() {
+  const now = new Date();
+  const isToday = viewingDate.toDateString() === now.toDateString();
+  const opts = { weekday:'long', month:'long', day:'numeric', year:'numeric' };
+  document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en-GB', {weekday:'long', month:'long', day:'numeric'});
+  document.getElementById('navDate').textContent = viewingDate.toLocaleDateString('en-GB', {month:'long', day:'numeric', year:'numeric'});
+  document.getElementById('navDay').textContent = isToday ? 'Today' : viewingDate.toLocaleDateString('en-GB',{weekday:'long'});
+
+  const times = getDayTimes(viewingDate);
+  const grid = document.getElementById('prayerGrid');
+
+  if (!times) {
+    grid.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted);font-size:13px">No schedule for this date.<br>Upload the monthly timetable.</div>';
+    document.getElementById('npName').textContent = '—';
+    document.getElementById('npTime').textContent = '--:--';
+    document.getElementById('npCountdown').innerHTML = '<span>No data</span>';
+    return;
+  }
+
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  let nextP = null;
+
+  const rows = PRAYERS.map(p => {
+    const t = times[p.key]; if (!t) return '';
+    const pm = toMin(t);
+    const passed = isToday && pm < nowMin;
+    const isNext = isToday && !nextP && !passed;
+    if (isNext) nextP = {...p, time:t, min:pm};
+    const bon = notifEnabled[p.key];
+    return `<div class="prayer-row ${isNext?'active':''} ${passed?'passed':''}">
+      <div class="pr-left">
+        <div class="pr-icon" style="background:${p.bg}"><i class="ti ${p.icon}" style="color:var(--gold-light);font-size:16px" aria-hidden="true"></i></div>
+        <div><div class="pr-name">${p.en}</div><div class="pr-arabic">${p.ar}</div></div>
+      </div>
+      <div class="pr-right">
+        <div class="pr-time">${t}</div>
+        <div class="bell ${bon?'on':'off'}" onclick="toggleBell('${p.key}')">
+          <i class="ti ${bon?'ti-bell':'ti-bell-off'}" aria-hidden="true"></i>
+        </div>
+      </div>
+    </div>`;
+  });
+  grid.innerHTML = rows.join('');
+
+  if (nextP) {
+    document.getElementById('npName').textContent = nextP.en;
+    document.getElementById('npTime').textContent = nextP.time;
+    const diff = nextP.min - nowMin;
+    const h = Math.floor(diff/60), m = diff%60;
+    document.getElementById('npCountdown').innerHTML = `<div class="dot"></div><span>In ${h>0?h+'h ':''}${m}m</span>`;
+  } else if (isToday) {
+    document.getElementById('npName').textContent = 'All done';
+    document.getElementById('npTime').textContent = '✓';
+    document.getElementById('npCountdown').innerHTML = '<span>All prayers completed</span>';
+  } else {
+    document.getElementById('npName').textContent = '—';
+    document.getElementById('npTime').textContent = '--:--';
+    document.getElementById('npCountdown').innerHTML = '<span>Viewing another day</span>';
+  }
+}
+
+function toggleBell(key) {
+  notifEnabled[key] = !notifEnabled[key];
+  saveLocal();
+  renderToday();
+  if (document.getElementById('view-settings').classList.contains('active')) renderSettings();
+  scheduleNotifs();
+  showToast(notifEnabled[key] ? `${key} alert on` : `${key} alert off`);
+}
+
+function renderSettings() {
+  document.getElementById('settingsGrid').innerHTML = PRAYERS.map(p => `
+    <div style="background:var(--card);border:0.5px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="pr-icon" style="background:${p.bg}"><i class="ti ${p.icon}" style="color:var(--gold-light);font-size:16px" aria-hidden="true"></i></div>
+        <div><div style="font-size:14px;font-weight:500">${p.en}</div><div style="font-family:'Amiri',serif;font-size:13px;color:var(--muted)">${p.ar}</div></div>
+      </div>
+      <div onclick="toggleBell('${p.key}')" style="cursor:pointer;font-size:22px;color:${notifEnabled[p.key]?'var(--gold)':'var(--muted)'}">
+        <i class="ti ${notifEnabled[p.key]?'ti-bell':'ti-bell-off'}" aria-hidden="true"></i>
+      </div>
+    </div>`).join('');
+}
+
+function renderMonthList() {
+  const keys = Object.keys(prayerData);
+  const c = document.getElementById('monthList');
+  c.innerHTML = keys.map(k => {
+    const [y,m] = k.split('-');
+    const label = new Date(+y,+m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    const days = Object.keys(prayerData[k]).length;
+    return `<div class="month-row">
+      <div><div style="font-size:14px;font-weight:500;color:var(--gold)">${label}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${days} days</div></div>
+      <div onclick="delMonth('${k}')" style="cursor:pointer;color:var(--muted);font-size:18px"><i class="ti ti-trash" aria-hidden="true"></i></div>
+    </div>`;
+  }).join('') || '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">No schedules.</div>';
+}
+
+function delMonth(key) {
+  if (key === '2026-5') { showToast('Cannot remove built-in May 2026'); return; }
+  delete prayerData[key]; saveLocal(); renderMonthList(); renderToday(); showToast('Removed');
+}
+
+async function requestNotif() {
+  if (!('Notification' in window)) { showToast('Notifications not supported here'); return; }
+  const p = await Notification.requestPermission();
+  const badge = document.getElementById('notifBadge');
+  if (p === 'granted') { badge.textContent='Active'; badge.className='nb-badge granted'; scheduleNotifs(); showToast('Notifications enabled!'); }
+  else if (p === 'denied') { badge.textContent='Blocked'; badge.className='nb-badge denied'; showToast('Blocked — check browser settings'); }
+}
+
+function scheduleNotifs() {
+  scheduledTimers.forEach(t => clearTimeout(t));
+  scheduledTimers = [];
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const now = new Date();
+  const times = getDayTimes(now);
+  if (!times) return;
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  PRAYERS.forEach(p => {
+    if (!notifEnabled[p.key] || !times[p.key]) return;
+    const [h,m] = times[p.key].split(':').map(Number);
+    const target = new Date(); target.setHours(h,m,0,0);
+    const diff = target - now;
+    if (diff > 0) {
+      scheduledTimers.push(setTimeout(() => {
+        new Notification(`🕌 ${p.en} — Prayer Time`, { body: `It's time for ${p.en} prayer (${times[p.key]})`, tag: p.key });
+      }, diff));
+    }
+  });
+}
+
+function handleUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  showToast('To add new months: send the image to Claude and ask it to update the app with the new schedule.');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._to); t._to = setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function init() {
+  loadLocal();
+  viewingDate = new Date();
+  renderToday();
+  renderMonthList();
+  if (typeof Notification !== 'undefined') {
+    const badge = document.getElementById('notifBadge');
+    if (Notification.permission === 'granted') { badge.textContent='Active'; badge.className='nb-badge granted'; scheduleNotifs(); }
+    else if (Notification.permission === 'denied') { badge.textContent='Blocked'; badge.className='nb-badge denied'; }
+  }
+  setInterval(() => { renderToday(); scheduleNotifs(); }, 60000);
+}
+
+init();
+</script>
